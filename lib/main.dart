@@ -6,8 +6,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 void main()async{
   // supabase initialize
   await Supabase.initialize(
-      url: "https://pfqkabnhgdbabxibzpnu.supabase.co",
-      anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBmcWthYm5oZ2RiYWJ4aWJ6cG51Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTUxMzI1NDUsImV4cCI6MjA3MDcwODU0NX0.L3MXvnyCNI7BbDfc1AhoOd_FOPiFf63QKoYSD_HHMUs");
+      url:"https://uyoeqornvigpgkvfjjzj.supabase.co",
+      anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV5b2Vxb3JudmlncGdrdmZqanpqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTcxMDEzNDEsImV4cCI6MjA3MjY3NzM0MX0.0jEcGSvW7ti6P6GaR06JioBiIFKjZxFgh9Uf9ZCwJIw");
 
   runApp(MyApp());
 }

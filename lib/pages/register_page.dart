@@ -1,199 +1,134 @@
-import 'package:authentication/auth/auth_services.dart';
-import 'package:authentication/pages/login_page.dart';
+// lib/pages/register_page.dart
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:authentication/home_landing_page.dart';
 
-class Registration extends StatefulWidget {
-  const Registration({super.key});
+class RegisterPage extends StatefulWidget {
+  const RegisterPage({super.key}); // <-- const constructor added
 
   @override
-  State<Registration> createState() => _RegistrationState();
+  _RegisterPageState createState() => _RegisterPageState();
 }
 
-class _RegistrationState extends State<Registration> {
+class _RegisterPageState extends State<RegisterPage> {
+  final emailController = TextEditingController();
+  final passwordController = TextEditingController();
+  final confirmPasswordController = TextEditingController();
 
-  final authService = AuthServices();
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
-  final _conPasswordController = TextEditingController();
+  bool _isLoading = false;
 
-  void signUp()async{
-    final email = _emailController.text;
-    final password = _passwordController.text;
-    final confirmPassword = _conPasswordController.text;
+  @override
+  void dispose() {
+    emailController.dispose();
+    passwordController.dispose();
+    confirmPasswordController.dispose();
+    super.dispose();
+  }
 
-    if(password != confirmPassword){
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Password don't match")));
-    return;
+  Future<void> _signUp() async {
+    final email = emailController.text.trim();
+    final password = passwordController.text.trim();
+    final confirmPassword = confirmPasswordController.text.trim();
+
+    if (email.isEmpty || password.isEmpty || confirmPassword.isEmpty) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please fill all fields')),
+      );
+      return;
     }
 
-    try{
-      await authService.signUpWithEmailPassword(email, password);
+    if (password != confirmPassword) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Passwords do not match')),
+      );
+      return;
+    }
 
-      if (mounted) {
+    setState(() => _isLoading = true);
 
+    try {
+      final res = await Supabase.instance.client.auth.signUp(
+        email: email,
+        password: password,
+      );
+
+      if (res.user != null) {
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text("Registration Successful"),
-            backgroundColor: Colors.green,
-          ),
+          const SnackBar(content: Text('Registration successful')),
         );
-        /*Navigator.pushReplacement(
+
+        // Navigate to home (no const used here to avoid issues if HomeLandingPage
+        // doesn't have a const constructor; add const there if you want)
+        Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => Login()),
-        );*/
+          MaterialPageRoute(builder: (context) => HomeLandingPage()),
+        );
+      } else {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Registration failed')),
+        );
       }
-    }catch(e){
-     if(mounted){
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Error $e")));
-    }
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Unexpected error: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
+
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.of(context).size; // Full screen size
-    final height = size.height;
-    final width = size.width;
-
-
     return Scaffold(
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: Image.asset("images/bg_image1.png", fit: BoxFit.cover),
-          ),
-          Positioned(
-            top: 50,
-            left: 10,
-            child: IconButton(
-              onPressed: () {
-                Navigator.pop(context);
-              },
-              icon: Icon(Icons.arrow_back_ios_new, color: Colors.white),
-            ),
-          ),
-
-          Center(
+      appBar: AppBar(title: const Text("Sign Up")),
+      body: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Center(
+          child: SingleChildScrollView(
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Expanded(flex: 1, child: SizedBox(height: 10)),
-                Expanded(
-                  flex: 4,
-                  child: Container(
-                    padding: EdgeInsets.all(15),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.only(
-                        topLeft: Radius.circular(40.0),
-                        topRight: Radius.circular(40.0),
-                      ),
-                    ),
-                    child: SingleChildScrollView(
-                      child: Column(
-                        children: [
-                          SizedBox(height: height * 0.04),
-                          Text(
-                            "Get Started",
-                            style: TextStyle(
-                              fontSize: 25,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.deepPurple,
-                            ),
-                          ),
-                          SizedBox(height: height * 0.03),
-                          TextField(
-                            controller: _emailController,
-                            decoration: InputDecoration(
-                              labelText: "Email",
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
-                                borderSide: BorderSide(color: Colors.black),
-                              ),
-                            ),
-                          ),
-                          SizedBox(height: height * 0.02),
-                          TextField(
-                            controller: _passwordController,
-                            obscureText: true,
-                            decoration: InputDecoration(
-                              labelText: "Password",
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
-                                borderSide: BorderSide(color: Colors.black),
-                              ),
-                            ),
-                          ),
-                          SizedBox(height: height * 0.02),
-                          TextField(
-                            controller: _conPasswordController,
-                            obscureText: true,
-                            decoration: InputDecoration(
-                              labelText: "Confirm Password",
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
-                                borderSide: BorderSide(color: Colors.black),
-                              ),
-                            ),
-                          ),
-                          SizedBox(height: height * 0.05),
-                          ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.deepPurple,
-                              foregroundColor: Colors.white,
-                              minimumSize: Size(200, 50),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                            ),
-                            onPressed: signUp,
-                            child: Text(
-                              "Sign Up",
-                              style: TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                          SizedBox(height: height * 0.02),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                "Already have an account? ",
-                                style: TextStyle(
-                                  color: Colors.grey[500],
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              GestureDetector(
-                                onTap: () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) => Login(),
-                                    ),
-                                  );
-                                },
-                                child: Text(
-                                  "Sign In",
-                                  style: TextStyle(
-                                    color: Colors.deepPurple[500],
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                TextField(
+                  controller: emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(labelText: "Email"),
                 ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: passwordController,
+                  obscureText: true,
+                  decoration: const InputDecoration(labelText: "Password"),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: confirmPasswordController,
+                  obscureText: true,
+                  decoration: const InputDecoration(labelText: "Confirm Password"),
+                ),
+                const SizedBox(height: 24),
+                _isLoading
+                    ? const CircularProgressIndicator()
+                    : SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: _signUp,
+                          child: const Text("Register"),
+                        ),
+                      ),
               ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }

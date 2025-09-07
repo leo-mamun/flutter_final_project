@@ -1,7 +1,6 @@
-import 'package:authentication/pages/profile_page.dart';
+import 'package:authentication/home_landing_page.dart';
 import 'package:authentication/pages/register_page.dart';
 import 'package:flutter/material.dart';
-
 import '../auth/auth_services.dart';
 
 class Login extends StatefulWidget {
@@ -12,50 +11,75 @@ class Login extends StatefulWidget {
 }
 
 class _LoginState extends State<Login> {
-
   final authService = AuthServices();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  bool _isLoading = false;
 
-  String displayText="";
-
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
 
   void login() async {
-    final email = _emailController.text;
-    final password = _passwordController.text;
+    final email = _emailController.text.trim();
+    final password = _passwordController.text.trim();
+
+    if (email.isEmpty || password.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Please enter email and password")),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
 
     try {
-      await authService.signInWithEmailPassword(email, password);
+      final res = await authService.signInWithEmailPassword(email, password);
 
-      if (mounted) {
-
+      if (res.session != null) {
+        // ✅ Login successful
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
+          const SnackBar(
             content: Text("Login Successful"),
             backgroundColor: Colors.green,
+            duration: Duration(seconds: 2),
           ),
         );
-        /*Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => ProfilePage()),
-        );*/
+
+        Future.delayed(const Duration(seconds: 1), () {
+          if (mounted) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (_) =>  HomeLandingPage()),
+            );
+          }
+        });
+      } else {
+        // ❌ Login failed (invalid credentials or email not confirmed)
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(res.user?.email == null
+                ? "Invalid credentials or email not confirmed"
+                : "Login failed"),
+            backgroundColor: Colors.red,
+          ),
+        );
       }
-
-
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text("Error $e")));
-      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Error: $e")),
+      );
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.of(context).size; // Full screen size
-    final height = size.height;
-    final width = size.width;
+    final height = MediaQuery.of(context).size.height;
 
     return Scaffold(
       body: Stack(
@@ -63,37 +87,26 @@ class _LoginState extends State<Login> {
           Positioned.fill(
             child: Image.asset("images/bg_image1.png", fit: BoxFit.cover),
           ),
-          Positioned(
-            top: 50,
-            left: 10,
-            child: IconButton(
-              onPressed: () {
-                Navigator.pop(context);
-              },
-              icon: Icon(Icons.arrow_back_ios_new, color: Colors.white),
-            ),
-          ),
-
           Center(
             child: Column(
               children: [
-                Expanded(flex: 1, child: SizedBox(height: 10)),
+                const Expanded(flex: 1, child: SizedBox()),
                 Expanded(
                   flex: 4,
                   child: Container(
-                    padding: EdgeInsets.all(15),
-                    decoration: BoxDecoration(
+                    padding: const EdgeInsets.all(16),
+                    decoration: const BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.only(
-                        topLeft: Radius.circular(40.0),
-                        topRight: Radius.circular(40.0),
+                        topLeft: Radius.circular(40),
+                        topRight: Radius.circular(40),
                       ),
                     ),
                     child: SingleChildScrollView(
                       child: Column(
                         children: [
                           SizedBox(height: height * 0.04),
-                          Text(
+                          const Text(
                             "Welcome",
                             style: TextStyle(
                               fontSize: 25,
@@ -108,7 +121,6 @@ class _LoginState extends State<Login> {
                               labelText: "Email",
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(10),
-                                borderSide: BorderSide(color: Colors.black),
                               ),
                             ),
                           ),
@@ -120,62 +132,52 @@ class _LoginState extends State<Login> {
                               labelText: "Password",
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(10),
-                                borderSide: BorderSide(color: Colors.black),
                               ),
                             ),
                           ),
                           SizedBox(height: height * 0.05),
-                          ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.deepPurple,
-                              foregroundColor: Colors.white,
-                              minimumSize: Size(200, 50),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                            ),
-                            onPressed: login,
-                            child: Text(
-                              "Sign In",
-                              style: TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
+                          _isLoading
+                              ? const CircularProgressIndicator()
+                              : ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.deepPurple,
+                                    foregroundColor: Colors.white,
+                                    minimumSize: const Size(200, 50),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                  ),
+                                  onPressed: login,
+                                  child: const Text(
+                                    "Sign In",
+                                    style: TextStyle(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
                           SizedBox(height: height * 0.02),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Text(
-                                "Don't have an account? ",
-                                style: TextStyle(
-                                  color: Colors.grey[500],
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
+                              const Text("Don't have an account? "),
                               GestureDetector(
                                 onTap: () {
                                   Navigator.push(
                                     context,
                                     MaterialPageRoute(
-                                      builder: (context) => Registration(),
-                                    ),
+                                        builder: (_) =>  RegisterPage()),
                                   );
                                 },
-                                child: Text(
+                                child: const Text(
                                   "Sign Up",
                                   style: TextStyle(
-                                    color: Colors.deepPurple[500],
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                                      color: Colors.deepPurple,
+                                      fontWeight: FontWeight.bold),
                                 ),
                               ),
                             ],
                           ),
-
                         ],
                       ),
                     ),
